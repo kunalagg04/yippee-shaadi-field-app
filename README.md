@@ -1,0 +1,26 @@
+# YiPPee! Shaadi field app (demo)
+
+A phone-first demo for a wedding noodle-sampling programme. It runs on made-up sample data in the browser: there is no server, no login, and nothing is saved.
+
+**Live demo:** https://kunalagg04.github.io/yippee-shaadi-field-app/
+
+## What it shows
+
+- **Attendance:** a daily photo with location.
+- **Onboarding:** caterer sign-off with event venues and event IDs, then training.
+- **Free Sampling and Paid Sampling:** a step-by-step event report with photos, stock, guests and a partner score out of 100.
+- **Back office:** leads, event edits, training dates, attendance and team.
+
+## Run it locally
+
+No build step. Serve the folder with any static server:
+
+```
+python3 -m http.server 8000
+```
+
+Then open http://localhost:8000.
+
+## Credits
+
+Fonts: Host Grotesk and Mukta (SIL Open Font License). Icons: Lucide (ISC). View library: Preact with htm.
