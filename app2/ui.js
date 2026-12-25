@@ -2,6 +2,7 @@ import { html, useState, useEffect, useRef } from '../vendor/preact.js';
 import { ICONS } from './icons.js';
 import { takePhoto, readPlace } from './photo.js';
 import { photoSrc, explain } from './store.js';
+import { useLocate, locState, turnOn, turnOff, warm, whereNow } from './locate.js';
 import { fmtStamp } from './util.js';
 import { back } from './router.js';
 import { Noodles } from './noodles.js';
@@ -60,35 +61,63 @@ export function Picker({ id, title, value, placeholder, options, onPick, extra, 
   </${Sheet}>`}`;
 }
 
+const HELP = html`<p><b>Android:</b> tap the icon to the left of the web address, open Permissions, and allow Location.</p><p><b>iPhone:</b> open Settings, then Privacy and Security, Location Services, Safari Websites, and choose While Using the App. In Safari, also check the page’s own settings beside the web address.</p>`;
+export function LocationSheet({ onClose }) {
+  const st = useLocate(), [busy, set] = useState(false);
+  const yes = async () => { set(true); const r = await turnOn(); set(false); if (r.state === 'on') { toast(r.found ? 'Location is on for every photo' : 'Location is on. Your phone hasn’t found a signal yet.'); onClose(); } };
+  return html`<${Sheet} title=${st === 'blocked' ? 'Location is blocked' : 'Add location to every photo?'} onClose=${() => { if (st === 'ask') turnOff(); onClose(); }}><div class="stack">
+    ${st === 'blocked' ? html`<p>Your browser isn’t letting this app use your location. Switch it on, then try again.</p>${HELP}` : html`<div class="askpin"><${Icon} n="pin"/></div><p>Each photo you take will be saved with the place it was taken, so the office can see it was shot at the venue.</p><p class="mute">Your location is read only when you open the app or take a photo, never in the background. In this demo it stays in your browser. Your phone will ask you to confirm.</p>`}
+    <button class="btn full" disabled=${busy} onClick=${yes}>${busy ? 'Waiting for your phone…' : st === 'blocked' ? 'Try again' : 'Allow location'}</button>
+    <button class="btn line full" onClick=${() => { turnOff(); onClose(); }}>${st === 'blocked' ? 'Continue without location' : 'Not now'}</button></div></${Sheet}>`;
+}
+export function LocationSwitch() {
+  const st = useLocate(), [ask, set] = useState(false), on = st === 'on'; if (st === 'none') return null;
+  return html`<button type="button" class="switch" role="switch" aria-checked=${on} onClick=${() => on ? turnOff() : set(true)}><span><b>Location on every photo</b><small>${on ? 'On. Each photo is saved with its place.' : st === 'blocked' ? 'Blocked by your browser. Tap to fix.' : 'Off'}</small></span><i></i></button>${ask && html`<${LocationSheet} onClose=${() => set(false)}/>`}`;
+}
+// Asks once, right after an AM first logs in. Later visits just get the location ready.
+export function LocationAsk() {
+  const [ask, set] = useState(locState() === 'ask');
+  useEffect(() => { warm(); }, []);
+  return ask && html`<${LocationSheet} onClose=${() => set(false)}/>`;
+}
+export function LocationNote() {
+  const st = useLocate(), [ask, set] = useState(false);
+  return html`${['off', 'blocked'].includes(st) && html`<div style="margin-top:22px"><${Note} icon="pin"><b>Location is off.</b> Your photos are being saved without a place. <button type="button" class="link" onClick=${() => set(true)}>Turn on location</button></${Note}></div>`}${ask && html`<${LocationSheet} onClose=${() => set(false)}/>`}`;
+}
+
 export function PlaceSheet({ photo, onSave, onClose }) {
-  const [v, set] = useState(Number.isFinite(photo.lat) ? `${photo.lat}, ${photo.lng}` : ''), g = readPlace(v), short = /goo\.gl/.test(v);
+  const [v, set] = useState(Number.isFinite(photo.lat) ? `${photo.lat}, ${photo.lng}` : ''), [busy, setBusy] = useState(false), g = readPlace(v), short = /goo\.gl/.test(v);
+  const here = async () => { setBusy(true); const f = await whereNow(); setBusy(false); if (f) onSave({ ...photo, lat: f.lat, lng: f.lng, acc: f.acc, src: 'phone' }); else toast('Your phone couldn’t find its location. Step outside or switch on GPS, then try again.', true); };
   return html`<${Sheet} title="Add the location" onClose=${onClose}><div class="stack">
-    <p class="mute">This photo came without a location. In Google Maps, press and hold on the venue, copy the numbers it shows, and paste them here.</p>
-    <${Field} id="place" label="Latitude and longitude" err=${v && !g ? (short ? 'Short map links don’t carry the location. Paste the numbers instead.' : 'Paste two numbers, like 25.4358, 81.8463.') : ''}><${Text} id="place" value=${v} onChange=${set} placeholder="25.4358, 81.8463" autocomplete="off"/></${Field}>
-    <button class="btn full" disabled=${!g} onClick=${() => onSave({ ...photo, ...g, src: 'typed' })}>Save location</button></div></${Sheet}>`;
+    <p class="mute">${photo.why === 'old' ? 'This photo was taken earlier, so your present location wasn’t added to it.' : 'Your phone couldn’t find its location when this photo was taken.'}</p>
+    ${photo.why !== 'old' && locState() === 'on' && html`<button class="btn full" disabled=${busy} onClick=${here}><${Icon} n="pin"/>${busy ? 'Finding you…' : 'Use my location now'}</button>`}
+    <${Field} id="place" label="Latitude and longitude" hint="In Google Maps, press and hold on the venue and copy the numbers it shows." err=${v && !g ? (short ? 'Short map links don’t carry the location. Paste the numbers instead.' : 'Paste two numbers, like 25.4358, 81.8463.') : ''}><${Text} id="place" value=${v} onChange=${set} placeholder="25.4358, 81.8463" autocomplete="off"/></${Field}>
+    <button class="btn line full" disabled=${!g} onClick=${() => onSave({ ...photo, ...g, acc: null, src: 'typed' })}>Save typed location</button></div></${Sheet}>`;
 }
 
 export const SRC = { phone: 'from the phone', photo: 'from the photo', typed: 'typed in' };
-export function Shot({ id, label, hint, geo, big, value, onChange, err, disabled, selfie }) {
-  const [busy, set] = useState(false), [place, setPlace] = useState(false), src = photoSrc(value);
+const placeText = p => `${p.lat}, ${p.lng}${p.acc ? ` (within ${p.acc} m)` : ''}`;
+export function Shot({ id, label, hint, big, value, onChange, err, disabled, selfie }) {
+  const [busy, set] = useState(false), [sheet, setSheet] = useState(''), src = photoSrc(value);
   const pick = async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-    set(true); try { onChange(await takePhoto(f, geo)); } catch (x) { fail(x); } set(false);
+    set(true); try { onChange(await takePhoto(f)); } catch (x) { fail(x); } set(false);
   };
-  const input = html`<input id=${id} type="file" accept="image/*" capture=${selfie ? 'user' : undefined} aria-label=${(value ? 'Retake: ' : 'Take photo: ') + label} disabled=${busy || disabled} onChange=${pick}/>`;
+  const input = html`<input id=${id} type="file" accept="image/*" capture=${selfie ? 'user' : 'environment'} aria-label=${(value ? 'Retake: ' : 'Take photo: ') + label} disabled=${busy || disabled} onClick=${warm} onChange=${pick}/>`;
   return html`<div class=${'shot' + (big ? ' big' : '') + (err ? ' bad' : '')} id=${'f-' + id}>
     <div class=${'frame' + (src && !busy ? ' has' : '')}>${busy ? html`<span class="spin"></span><span>Saving photo…</span>` : src ? html`<img src=${src} alt=${label}/><span class="re"><${Icon} n="camera" s/>Retake</span>` : html`<span class="lens"><${Icon} n="camera"/></span><span>Take photo</span>`}${input}</div>
-    <div class="cap">${label}${geo && html`<span class="mute" style="font-weight:400"> with location</span>`}</div>
+    <div class="cap">${label}</div>
     ${hint && html`<div class="time">${hint}</div>`}
     ${value && html`<div class="time">${fmtStamp(value.taken || value.at)}</div>`}
-    ${value && geo && (Number.isFinite(value.lat) ? html`<div class="loc"><${Icon} n="pin" s/><span>${value.lat}, ${value.lng}</span></div>` : html`<button type="button" class="loc miss" onClick=${() => setPlace(true)}><${Icon} n="pin" s/>Add location</button>`)}
-    ${place && html`<${PlaceSheet} photo=${value} onClose=${() => setPlace(false)} onSave=${p => { setPlace(false); onChange(p); }}/>`}
+    ${value && (Number.isFinite(value.lat) ? html`<div class="loc"><${Icon} n="pin" s/><span>${placeText(value)}</span></div>` : html`<button type="button" class="loc miss" onClick=${() => setSheet(locState() === 'on' || value.why === 'old' ? 'place' : 'ask')}><${Icon} n="pin" s/>Add location</button>`)}
+    ${sheet === 'place' && html`<${PlaceSheet} photo=${value} onClose=${() => setSheet('')} onSave=${p => { setSheet(''); onChange(p); }}/>`}
+    ${sheet === 'ask' && html`<${LocationSheet} onClose=${() => setSheet(locState() === 'on' ? 'place' : '')}/>`}
   </div>`;
 }
 export function Gallery({ shots }) {
   const [open, set] = useState(null);
-  return html`<div class="gallery">${shots.filter(s => s.p).map(s => html`<button type="button" key=${s.t} onClick=${() => set(s)}><img loading="lazy" src=${photoSrc(s.p)} alt=${s.t}/><span>${s.t}</span>${s.geo && html`<small class=${Number.isFinite(s.p.lat) ? 'mute' : ''} style=${Number.isFinite(s.p.lat) ? '' : 'color:var(--bad);font-weight:600'}>${Number.isFinite(s.p.lat) ? `${s.p.lat}, ${s.p.lng}` : 'No location'}</small>`}</button>`)}</div>
+  return html`<div class="gallery">${shots.filter(s => s.p).map(s => html`<button type="button" key=${s.t} onClick=${() => set(s)}><img loading="lazy" src=${photoSrc(s.p)} alt=${s.t}/><span>${s.t}</span>${html`<small class=${Number.isFinite(s.p.lat) ? 'mute' : ''} style=${Number.isFinite(s.p.lat) ? '' : 'color:var(--bad);font-weight:600'}>${Number.isFinite(s.p.lat) ? `${s.p.lat}, ${s.p.lng}` : 'No location'}</small>`}</button>`)}</div>
   ${open && html`<${Sheet} cls="photo" title=${open.t} onClose=${() => set(null)}><img src=${photoSrc(open.p)} alt=${open.t}/><p style="margin-top:12px">Taken ${fmtStamp(open.p.taken || open.p.at)}</p>
-    ${Number.isFinite(open.p.lat) && html`<p><a target="_blank" rel="noopener" href=${`https://www.google.com/maps?q=${+open.p.lat},${+open.p.lng}`}>${open.p.lat}, ${open.p.lng}</a> <span class="mute">${SRC[open.p.src] || ''}</span></p>`}</${Sheet}>`}`;
+    ${Number.isFinite(open.p.lat) && html`<p><a target="_blank" rel="noopener" href=${`https://www.google.com/maps?q=${+open.p.lat},${+open.p.lng}`}>${placeText(open.p)}</a> <span class="mute">${SRC[open.p.src] || ''}</span></p>`}</${Sheet}>`}`;
 }
 export const toError = errs => { const k = Object.keys(errs)[0]; if (k) requestAnimationFrame(() => document.getElementById('f-' + k)?.scrollIntoView({ block: 'center', behavior: 'smooth' })); };

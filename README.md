@@ -11,6 +11,7 @@ The demo asks for a login ID and password. Ask the owner of this repository for 
 - **Attendance:** a daily photo with location.
 - **Onboarding:** caterer sign-off with event venues and event IDs, then training.
 - **Free Sampling and Paid Sampling:** a step-by-step event report with photos, stock, guests and a partner score out of 100.
+- **Location on every photo:** asked for once, and can be switched off in the profile menu. It stays in the browser.
 - **Back office:** leads, event edits, training dates, attendance and team.
 
 ## Run it locally

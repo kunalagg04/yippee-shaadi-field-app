@@ -1,15 +1,15 @@
 // The activity sheet as data: every photo, number and score, in the sheet's order.
 export const PHOTOS = {
-  attendance: { t: 'You with the set-up at the venue', geo: true, big: true },
-  canopy: { t: 'Canopy', geo: true },
+  attendance: { t: 'You with the set-up at the venue', big: true },
+  canopy: { t: 'Canopy' },
   bowls: { t: 'Branded bowls displayed' },
   game: { t: 'Engagement game' },
   stickers: { t: 'Stickers to kids' },
   guest1: { t: 'Guests, picture 1' },
   guest2: { t: 'Guests, picture 2' },
   guest3: { t: 'Guests, picture 3' },
-  wrappers: { t: 'Empty stock wrappers', geo: true },
-  end: { t: 'Activity end', geo: true },
+  wrappers: { t: 'Empty stock wrappers' },
+  end: { t: 'Activity end' },
 };
 export const SCORES = [
   { k: 'hygiene', t: 'Hygiene and food safety', max: 25 },
@@ -44,5 +44,5 @@ export const stepState = (step, r) => {
 };
 export const progress = (type, r) => { let a = 0, d = 0; for (const s of STEPS[type]) { const x = stepState(s, r || {}); a += x.all; d += x.done; } return { all: a, done: d, pct: Math.round(d / a * 100) }; };
 export const totalScore = r => SCORES.reduce((n, s) => n + (+r?.scores?.[s.k] || 0), 0);
-export const noPlace = r => Object.entries(r?.photos || {}).filter(([k, p]) => p && PHOTOS[k]?.geo && !Number.isFinite(p.lat)).map(([k]) => PHOTOS[k].t);
+export const noPlace = r => Object.entries(r?.photos || {}).filter(([k, p]) => p && PHOTOS[k] && !Number.isFinite(p.lat)).map(([k]) => PHOTOS[k].t);
 export const oldShots = r => Object.entries(r?.photos || {}).filter(([, p]) => p && p.taken && p.at - p.taken > 12 * 36e5).map(([k]) => PHOTOS[k]?.t);

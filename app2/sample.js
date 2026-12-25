@@ -25,7 +25,7 @@ export function sample() {
   const events = {}, reports = {};
   const E = (leadId, venue, address, guests, off, type, by = 'ravi') => { const id = nextEventId(leadId, new Set(Object.keys(events))); events[id] = { leadId, venue, address, guests, date: addDays(T, off), type, by, status: 'planned', createdAt: now - 6 * 864e5 }; return id; };
   const full = (id, type, off) => {
-    const ph = { attendance: P('manager at venue', 0), canopy: P('canopy', 1), bowls: P('bowls', 2, false), game: P('game', 3, false), stickers: P('stickers', 4, false), guest1: P('guests 1', 5, false), guest2: P('guests 2', 6, false), guest3: P('guests 3', 7, false) };
+    const ph = { attendance: P('manager at venue', 0), canopy: P('canopy', 1), bowls: P('bowls', 2), game: P('game', 3), stickers: P('stickers', 4), guest1: P('guests 1', 5), guest2: P('guests 2', 6), guest3: P('guests 3', 7) };
     if (type === 'free') Object.assign(ph, { wrappers: P('wrappers', 8), end: P('activity end', 9, off !== -2) });
     const pts = [22, 17, 13, 12, 12, 8];
     reports[id] = { type, by: 'ravi', status: 'submitted', stock: 160, guests: events[id].guests, photos: ph, scores: Object.fromEntries(SCORES.map((s, i) => [s.k, pts[i]])), startedAt: now + off * 864e5, submittedAt: now + off * 864e5 + 3 * H, updatedAt: now };
@@ -40,6 +40,6 @@ export function sample() {
   E('YP-L0003', 'Ganga Lawn', 'Jhusi, Prayagraj', 300, 5, 'free');
   const attendance = {};
   for (const [who, days] of [['ravi', [1, 2, 3, 5, 6]], ['neha', [0, 1, 2, 4, 5]]]) for (const d of days) { const k = addDays(T, -d); attendance[`${who}_${k}`] = { acc: who, date: k, at: now - d * 864e5 - 2 * H, photo: P('attendance', d) }; }
-  const trainings = { t1: { date: addDays(T, -6), attendees: { 'YP-L0001': 'Y' }, hygiene: 'Y', photos: { stall: P('stall demo', 1, false), consumer: P('engagement', 2, false), cook: P('cooking demo', 3, false), kit: P('kit', 4, false) }, remarks: '', by: 'ravi', at: now - 6 * 864e5 } };
+  const trainings = { t1: { date: addDays(T, -6), attendees: { 'YP-L0001': 'Y' }, hygiene: 'Y', photos: { stall: P('stall demo', 1), consumer: P('engagement', 2), cook: P('cooking demo', 3), kit: P('kit', 4) }, remarks: '', by: 'ravi', at: now - 6 * 864e5 } };
   return { accounts, leads, signoffs, events, trainings, reports, attendance };
 }

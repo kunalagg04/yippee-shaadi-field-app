@@ -140,7 +140,7 @@ export function AttendanceLog({ me }) {
   const S = useStore(), [d, set] = useState(today()), team = ams(), got = a => S.data.attendance[`${a.id}_${d}`];
   return html`<div class="page wide"><${Top} title="Attendance" sub=${team.length ? `${team.filter(got).length} of ${team.length} present` : ''} me=${me}/>
     <div class="row" style="margin-bottom:18px"><button class="icon" aria-label="Previous day" onClick=${() => set(addDays(d, -1))}><${Icon} n="back"/></button><div style="flex:1;max-width:240px"><${Text} id="aday" type="date" aria-label="Day" max=${today()} value=${d} onChange=${v => v && set(v)}/></div><button class="icon" aria-label="Next day" disabled=${d >= today()} style=${`transform:scaleX(-1);${d >= today() ? 'opacity:.3' : ''}`} onClick=${() => set(addDays(d, 1))}><${Icon} n="back"/></button></div>
-    ${team.filter(got).length > 0 && html`<${Gallery} shots=${team.filter(got).map(a => ({ t: `${a.name}, ${fmtTime(got(a).at)}`, p: got(a).photo, geo: true }))}/>`}
+    ${team.filter(got).length > 0 && html`<${Gallery} shots=${team.filter(got).map(a => ({ t: `${a.name}, ${fmtTime(got(a).at)}`, p: got(a).photo}))}/>`}
     ${team.some(a => !got(a)) && html`<h2 class="sec">Not marked</h2><div class="stack">${team.filter(a => !got(a)).map(a => html`<div class="item" key=${a.id}><span class="disc red"><${Icon} n="user"/></span><div class="g"><h3>${a.name}</h3><p>${a.loginId}</p></div></div>`)}</div>`}
     ${!team.length && html`<${Empty} icon="team" title="No managers yet"><p>Create logins in Team and their attendance will show here.</p></${Empty}>`}</div>`;
 }

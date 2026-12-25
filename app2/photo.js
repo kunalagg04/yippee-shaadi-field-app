@@ -1,5 +1,6 @@
 // Shrinks a picture before upload, and reads its place and time from EXIF first.
 import { savePhoto } from './store.js';
+import { whereNow, locState } from './locate.js';
 function exif(buf) {
   const v = new DataView(buf), out = {};
   if (v.byteLength < 12 || v.getUint16(0) !== 0xffd8) return out;
@@ -30,11 +31,6 @@ function exif(buf) {
   }
   return out;
 }
-const phoneGps = () => new Promise(res => {
-  if (!navigator.geolocation) return res(null);
-  const t = setTimeout(() => res(null), 8000), end = v => { clearTimeout(t); res(v); };
-  try { navigator.geolocation.getCurrentPosition(g => end({ lat: g.coords.latitude, lng: g.coords.longitude, src: 'phone' }), () => end(null), { enableHighAccuracy: true, timeout: 7500, maximumAge: 60000 }); } catch { end(null); }
-});
 async function shrink(file) {
   let img;
   try { img = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
@@ -44,13 +40,17 @@ async function shrink(file) {
   const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height); img.close?.();
   return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('The photo couldn’t be prepared. Try again.')), 'image/jpeg', .8));
 }
-export async function takePhoto(file, geo) {
+// A photo's own location wins. Otherwise it gets where the phone is now, but only if it was taken just now:
+// an old picture from the gallery must not be stamped with today's place.
+const FRESH = 10 * 60000;
+export async function takePhoto(file) {
   let meta = {}; try { meta = exif(await file.slice(0, 262144).arrayBuffer()); } catch {}
-  const place = geo ? phoneGps() : null;
-  const saved = await savePhoto(await shrink(file));
-  const out = { ...saved, at: Date.now(), taken: meta.taken || file.lastModified || Date.now() };
-  if (geo) { const g = Number.isFinite(meta.lat) ? { lat: meta.lat, lng: meta.lng, src: 'photo' } : await place; if (g) Object.assign(out, { lat: +g.lat.toFixed(6), lng: +g.lng.toFixed(6), src: g.src }); }
-  return out;
+  const now = Date.now(), taken = meta.taken || file.lastModified || now, old = now - taken > FRESH, on = locState() === 'on';
+  const place = on && !old && !Number.isFinite(meta.lat) ? whereNow() : null;
+  const out = { ...await savePhoto(await shrink(file)), at: now, taken };
+  if (on && Number.isFinite(meta.lat)) return { ...out, lat: +meta.lat.toFixed(6), lng: +meta.lng.toFixed(6), src: 'photo' };
+  const g = await place;
+  return g ? { ...out, lat: g.lat, lng: g.lng, acc: g.acc, src: 'phone' } : { ...out, why: !on ? 'off' : old ? 'old' : 'lost' };
 }
 export function readPlace(s) {
   const n = '(-?\\d{1,3}\\.\\d{2,})';

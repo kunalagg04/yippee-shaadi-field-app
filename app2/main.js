@@ -1,7 +1,7 @@
 import { html, render, useState, useEffect } from '../vendor/preact.js';
 import { useStore, account, startDemo, endDemo, resume } from './store.js';
 import { check } from './login.js';
-import { Icon, Toaster, Sheet, Field, Text } from './ui.js';
+import { Icon, Toaster, Sheet, Field, Text, LocationSwitch, LocationAsk } from './ui.js';
 import { useRoute, swap } from './router.js';
 import { initials } from './util.js';
 import * as F from './field.js';
@@ -59,8 +59,8 @@ function App() {
     <main class="main"><div key=${route}>${screen(route, me)}</div></main>
     <nav class="nav" aria-label="Main"><div class="brand"><p>YiPPee!<br/>Shaadi</p></div>${TABS[side].map(([to, t, i]) => html`<a key=${to} href=${'#' + to} class=${'t-' + to} aria-current=${cur === to ? 'page' : undefined}><span><${Icon} n=${i}/></span>${t}</a>`)}</nav>
     ${menu && html`<${Sheet} title=${acc.name} onClose=${() => setMenu(false)}><p class="mute" style="margin-bottom:16px">${acc.role === 'am' ? 'Acquisition manager (AM)' : 'Manager'}, login ID ${acc.loginId}</p><div class="stack">
-      <button class="btn line full" onClick=${leave}><${Icon} n="out"/>Log out</button></div></${Sheet}>`}
-    <${Toaster}/></div>`;
+      ${canField && html`<${LocationSwitch}/>`}<button class="btn line full" onClick=${leave}><${Icon} n="out"/>Log out</button></div></${Sheet}>`}
+    ${canField && html`<${LocationAsk}/>`}<${Toaster}/></div>`;
 }
 
 const root = document.getElementById('app');

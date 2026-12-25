@@ -1,7 +1,7 @@
 // What an acquisition manager sees: the four tabs and the forms behind them.
 import { html, useState, useEffect, useRef } from '../vendor/preact.js';
 import { useStore, store, account, list, put, patch, eventsOf, eventState, catererName, leadStatus, useDraft, readDraft, writeDraft, dropDraft, nameOf, newId } from './store.js';
-import { Icon, Bar, Empty, Note, Seg, Find, Field, Text, Num, YesNo, Picker, Shot, Gallery, Hero, Tabs, toast, fail, toError } from './ui.js';
+import { Icon, Bar, Empty, Note, Seg, Find, Field, Text, Num, YesNo, Picker, Shot, Gallery, Hero, Tabs, LocationNote, toast, fail, toError } from './ui.js';
 import { today, addDays, fmtDate, dayBits, fmtTime, months, monthLabel, plural, cleanId, validId, cleanPhone, nextEventId, walkInId, clone, dayKey } from './util.js';
 import { PHOTOS, SCORES, STEPS, TRAIN_PHOTOS, stepState, progress, totalScore } from './flow.js';
 import { go, swap } from './router.js';
@@ -31,11 +31,12 @@ export function Attendance({ me }) {
   const first = acc.name.split(' ')[0];
   return html`<div class="page"><${Hero} title="Attendance" sub=${`${first}, ${fmtDate(T)}`} me=${me}>
       <div class="week">${[6, 5, 4, 3, 2, 1, 0].map(n => { const k = addDays(T, -n), b = dayBits(k), on = S.data.attendance[`${acc.id}_${k}`]; return html`<div key=${k} class=${(on ? 'in' : '') + (n ? '' : ' today')} aria-label=${`${fmtDate(k)}: ${on ? 'present' : 'not marked'}`}>${b.w}<b>${b.d}</b></div>`; })}</div></${Hero}>
+    <${LocationNote}/>
     <section class="stack" style="padding-top:28px">
       ${mine && !redo ? html`<div class="row"><span class="disc ok"><${Icon} n="check"/></span><div style="flex:1"><h2 style="font-size:25px;letter-spacing:-.032em">You’re marked present</h2><p class="mute">Checked in at ${fmtTime(mine.at)}</p></div></div>
-        <${Shot} id="att" label="Today’s photo" geo big value=${mine.photo} selfie onChange=${p => patch('attendance', id, { photo: p }).then(() => toast('Photo updated')).catch(fail)}/>`
+        <${Shot} id="att" label="Today’s photo" big value=${mine.photo} selfie onChange=${p => patch('attendance', id, { photo: p }).then(() => toast('Photo updated')).catch(fail)}/>`
       : html`<div><h2 style="font-size:25px;letter-spacing:-.032em">Mark today’s attendance</h2><p class="mute" style="margin-top:4px">Take a photo of yourself where you are working today.</p></div>
-        <${Shot} id="att" label="Your photo" geo big selfie value=${shot.photo} onChange=${p => set({ photo: p })}/>
+        <${Shot} id="att" label="Your photo" big selfie value=${shot.photo} onChange=${p => set({ photo: p })}/>
         <button class="btn full" disabled=${!shot.photo || busy} onClick=${mark}>${busy ? 'Saving…' : 'Mark attendance'}</button>`}
     </section>
     <h2 class="sec">Your work today</h2>
@@ -261,7 +262,7 @@ function ReportForm({ id, ev }) {
     ${at === 0 && ev.date > T && html`<div style="margin-bottom:18px"><${Note}>This event is planned for ${fmtDate(ev.date)}. Check that you picked the right one.</${Note}></div>`}
     ${at === 0 && html`<div class="card" style="margin-bottom:20px"><dl class="facts"><dt>Lead ID</dt><dd class="id">${ev.leadId === 'OTHER' ? 'Others' : ev.leadId}</dd><dt>Event ID</dt><dd class="id">${id}</dd><dt>Date</dt><dd>${fmtDate(ev.date)}</dd>${ev.address && html`<dt>Address</dt><dd>${ev.address}</dd>`}</dl></div>`}
     ${step.nums && html`<div class="two" style="margin-bottom:22px"><${Field} id="stock" label="Quantity of stock" err=${bad('Quantity of stock') && 'Enter the stock.'}><${Num} id="stock" unit="packs" value=${f.stock} onChange=${v => set({ stock: v })}/></${Field}><${Field} id="guests" label="Guests planned" err=${bad('Guests planned') && 'Enter the guests.'}><${Num} id="guests" value=${f.guests} max=${5} onChange=${v => set({ guests: v })}/></${Field}></div>`}
-    ${step.photos && html`<div class=${'photos' + (step.photos.length === 1 ? ' one' : '')}>${step.photos.map(k => html`<${Shot} key=${k} id=${'p-' + k} label=${PHOTOS[k].t} geo=${PHOTOS[k].geo} big=${PHOTOS[k].big} value=${f.photos[k]} err=${bad('Photo: ' + PHOTOS[k].t)} onChange=${x => set(r => ({ photos: { ...r.photos, [k]: x } }))}/>`)}</div>`}
+    ${step.photos && html`<div class=${'photos' + (step.photos.length === 1 ? ' one' : '')}>${step.photos.map(k => html`<${Shot} key=${k} id=${'p-' + k} label=${PHOTOS[k].t} big=${PHOTOS[k].big} value=${f.photos[k]} err=${bad('Photo: ' + PHOTOS[k].t)} onChange=${x => set(r => ({ photos: { ...r.photos, [k]: x } }))}/>`)}</div>`}
     ${step.scores && html`<section><${Hundred} r=${f} label="Partner assessment"/><div style="margin-top:14px">${SCORES.map(s => { const v = f.scores[s.k], over = v !== '' && +v > s.max; return html`<div class="score" key=${s.k}><label for=${'s-' + s.k}>${s.t}</label><div class="val"><${Num} id=${'s-' + s.k} max=${2} value=${v} onChange=${x => set(r => ({ scores: { ...r.scores, [s.k]: x } }))}/><span class="nowrap">of ${s.max}</span></div><input type="range" min="0" max=${s.max} style=${`--v:${Math.min(100, (+v || 0) / s.max * 100)}%`} value=${v === undefined || v === '' ? 0 : Math.min(v, s.max)} aria-label=${s.t + ' slider'} onInput=${e => set(r => ({ scores: { ...r.scores, [s.k]: +e.target.value } }))}/>${over ? html`<div class="err">The most you can give is ${s.max}.</div>` : bad('Score: ' + s.t) && html`<div class="err">Give a score.</div>`}</div>`; })}</div></section>`}
     <div class="foot">${at > 0 && html`<button type="button" class="btn line" onClick=${() => jump(at - 1)}>Back</button>`}${at < steps.length - 1 ? html`<button type="button" class="btn" onClick=${() => { flush(); jump(at + 1); }}>Next: ${steps[at + 1].t}</button>` : html`<button type="button" class="btn" disabled=${busy} onClick=${submit}>${busy ? 'Submitting…' : 'Submit report'}</button>`}</div></div>`;
 }
@@ -273,5 +274,5 @@ export function ReportView({ id }) {
   if (!r) return html`<${Empty} icon="clock" title="No report yet"><p>The report shows here once the manager starts it.</p></${Empty}>`;
   return html`<div class=${'stack lg' + (ev.type === 'paid' ? ' paid-tone' : '')}><section class="card"><${Hundred} r=${r} label="Partner score"/><div class="parts num">${SCORES.map(s => html`<div key=${s.k}><span>${s.t}</span><b>${r.scores?.[s.k] ?? '–'} of ${s.max}</b></div>`)}</div></section>
     <section class="card"><dl class="facts"><dt>Caterer</dt><dd>${catererName(ev)}</dd><dt>Stock</dt><dd class="num">${r.stock === '' ? 'Not given' : r.stock + ' packs'}</dd><dt>Guests</dt><dd class="num">${r.guests === '' ? 'Not given' : r.guests}</dd><dt>${r.status === 'submitted' ? 'Submitted' : 'Started'}</dt><dd>${fmtDate(dayKey(new Date(r.submittedAt || r.startedAt)))} at ${fmtTime(r.submittedAt || r.startedAt)}, ${nameOf(r.by)}</dd></dl></section>
-    <${Gallery} shots=${STEPS[ev.type].flatMap(s => s.photos || []).map(k => ({ t: PHOTOS[k].t, geo: PHOTOS[k].geo, p: r.photos?.[k] }))}/></div>`;
+    <${Gallery} shots=${STEPS[ev.type].flatMap(s => s.photos || []).map(k => ({ t: PHOTOS[k].t, p: r.photos?.[k] }))}/></div>`;
 }
