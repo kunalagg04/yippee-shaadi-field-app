@@ -4,7 +4,7 @@ A phone-first demo for a wedding noodle-sampling programme. It runs on made-up s
 
 **Live demo:** https://kunalagg04.github.io/yippee-shaadi-field-app/
 
-The demo asks for a login ID and password. Ask the owner of this repository for one. The login only keeps casual visitors out; the code and its made-up data are public.
+The main page is the login for Acquisition Managers (AMs). WPP and ITC use the **Admin login** button at the top, or go straight to `#admin`. The demo asks for a login ID and password. Ask the owner of this repository for one. The login only keeps casual visitors out; the code and its made-up data are public.
 
 ## What it shows
 
@@ -12,7 +12,7 @@ The demo asks for a login ID and password. Ask the owner of this repository for 
 - **Onboarding:** caterer sign-off with event venues and event IDs, then training.
 - **Free Sampling and Paid Sampling:** a step-by-step event report with photos, stock, guests and a partner score out of 100.
 - **Location on every photo:** asked for once, and can be switched off in the profile menu. It stays in the browser.
-- **Back office:** leads, event edits, training dates, attendance and team.
+- **Admin (WPP and ITC):** leads, event edits, training dates, attendance and team.
 
 ## Run it locally
 

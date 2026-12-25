@@ -225,3 +225,10 @@ td b{font-weight:600;font-size:17px;letter-spacing:-.02em}td small{display:block
 .switch i{position:relative;flex:none;width:54px;height:32px;border-radius:16px;background:#8a8a8a;transition:background .16s}.switch i::after{content:"";position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .16s}.switch[aria-checked=true] i{background:var(--ok)}.switch[aria-checked=true] i::after{transform:translateX(22px)}
 .askpin{display:grid;place-items:center;height:128px;border-radius:22px;background:var(--orange);color:#fff}.askpin svg{width:52px;height:52px}
 .loc span{min-width:0;overflow-wrap:anywhere}
+
+/* Two doors: orange for acquisition managers, black for the WPP and ITC admins */
+.login{position:relative}
+.door{position:absolute;z-index:3;top:16px;right:16px;display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:8px 17px;border-radius:22px;background:#000;color:#fff;font-weight:600;font-size:15px;line-height:1.2;text-decoration:none}
+.door:hover{background:#2b2b2b}.admin .poster{--orange:#000}.admin .door{background:#fff;color:#000}.admin .door:hover{background:#ebebeb}
+.side h2{font-size:28px;letter-spacing:-.032em}.side h2+p{margin-top:5px;color:var(--mute)}
+@media(min-width:900px){.door{top:24px;right:28px}.admin .door{background:var(--soft)}}
