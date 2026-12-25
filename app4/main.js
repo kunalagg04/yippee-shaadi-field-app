@@ -34,8 +34,7 @@ function Login({ admin }) {
     <form class="stack" onSubmit=${submit} novalidate>
       <${Field} id="login" label="Login ID"><${Text} id="login" value=${id} onChange=${setId} autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck=${false}/></${Field}>
       <${Field} id="password" label="Password" err=${err}><div class="pass"><${Text} id="password" type=${see ? 'text' : 'password'} value=${pass} onChange=${setPass} autocomplete="current-password" autocapitalize="none"/><button type="button" class="icon" aria-label=${see ? 'Hide password' : 'Show password'} onClick=${() => setSee(!see)}><${Icon} n=${see ? 'eyeoff' : 'eye'}/></button></div></${Field}>
-      <button class="btn full" disabled=${busy}>${busy ? 'Logging in…' : 'Log in'}</button></form>
-    <p class="small mute" style="margin-top:18px">Demo with sample data. Log in with the ID you were given.</p></${Door}>`;
+      <button class="btn full" disabled=${busy}>${busy ? 'Logging in…' : 'Log in'}</button></form></${Door}>`;
 }
 
 function screen(route, me) {
@@ -61,10 +60,9 @@ function App() {
   const me = html`<button class="me" aria-label="Your profile" onClick=${() => setMenu(true)}>${initials(acc.name)}</button>`, cur = tabOf(route, S);
   const leave = () => { setMenu(false); endDemo(); swap(canOffice ? 'admin' : ''); };
   return html`<div class="shell">
-    <div class="strip"><span>Demo with sample data. Nothing is saved.</span><button onClick=${leave}>Log out</button></div>
     <main class="main"><div key=${route}>${screen(route, me)}</div></main>
     <nav class="nav" aria-label="Main"><div class="brand"><p>YiPPee!<br/>Shaadi</p></div>${TABS[side].map(([to, t, i]) => html`<a key=${to} href=${'#' + to} class=${'t-' + to} aria-current=${cur === to ? 'page' : undefined}><span><${Icon} n=${i}/></span>${t}</a>`)}</nav>
-    ${menu && html`<${Sheet} title=${acc.name} onClose=${() => setMenu(false)}><p class="mute" style="margin-bottom:16px">${acc.role === 'am' ? 'Acquisition Manager (AM)' : 'Admin (WPP or ITC)'}, login ID ${acc.loginId}</p><div class="stack">
+    ${menu && html`<${Sheet} title=${acc.name} onClose=${() => setMenu(false)}><p class="mute" style="margin-bottom:16px">${acc.role === 'am' ? 'Acquisition Manager (AM)' : 'Admin (WPP or ITC)'}, login ID ${acc.loginId}. Sample data, resets on reload.</p><div class="stack">
       ${canField && html`<${LocationSwitch}/>`}<button class="btn line full" onClick=${leave}><${Icon} n="out"/>Log out</button></div></${Sheet}>`}
     ${canField && html`<${LocationAsk}/>`}<${Toaster}/></div>`;
 }
