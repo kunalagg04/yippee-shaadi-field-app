@@ -24,8 +24,15 @@ export const account = () => {
   return a && a.active !== false && a.hash === s.hash ? { ...a, id: s.id } : null;
 };
 
-export const startDemo = () => { S.mode = 'demo'; S.data = sample(); S.session = { id: 'ravi', demo: true, hash: 'demo' }; emit(); };
-export const endDemo = () => { S.mode = 'none'; S.data = blank(); S.session = null; for (const k in mem) delete mem[k]; emit(); };
+// Who is logged in lasts until the tab closes. The sample data starts fresh on every reload.
+const KEY = 'yp-demo-login';
+export const startDemo = (who, loginId) => {
+  S.mode = 'demo'; S.data = sample(); S.data.accounts[who].loginId = loginId; S.session = { id: who, hash: 'demo' };
+  try { sessionStorage.setItem(KEY, JSON.stringify({ who, loginId })); } catch {}
+  emit();
+};
+export const resume = allowed => { try { const s = JSON.parse(sessionStorage.getItem(KEY)); if (s && allowed.includes(s.who)) startDemo(s.who, String(s.loginId)); } catch {} };
+export const endDemo = () => { S.mode = 'none'; S.data = blank(); S.session = null; for (const k in mem) delete mem[k]; try { sessionStorage.removeItem(KEY); } catch {} emit(); };
 
 export const explain = e => e?.message || 'Something went wrong. Try again.';
 

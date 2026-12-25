@@ -1,8 +1,10 @@
 # YiPPee! Shaadi field app (demo)
 
-A phone-first demo for a wedding noodle-sampling programme. It runs on made-up sample data in the browser: there is no server, no login, and nothing is saved.
+A phone-first demo for a wedding noodle-sampling programme. It runs on made-up sample data in the browser: there is no server and nothing is saved.
 
 **Live demo:** https://kunalagg04.github.io/yippee-shaadi-field-app/
+
+The demo asks for a login ID and password. Ask the owner of this repository for one. The login only keeps casual visitors out; the code and its made-up data are public.
 
 ## What it shows
 

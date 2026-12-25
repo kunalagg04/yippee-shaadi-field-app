@@ -7,9 +7,9 @@ export function sample() {
   const T = today(), now = Date.now(), H = 36e5;
   const P = (label, i = 0, geo = true) => ({ url: pic(label, ['#e94d00', '#f3c9a8', '#c4102f'][i % 3]), at: now - 5 * H + i * 6e5, taken: now - 5 * H + i * 6e5, ...(geo ? { lat: +(25.4358 + i / 900).toFixed(5), lng: +(81.8463 - i / 1100).toFixed(5), src: 'photo' } : {}) });
   const accounts = {
-    ravi: { loginId: 'AM01', name: 'Ravi Sample', role: 'am', active: true, hash: 'demo' },
+    ravi: { loginId: 'AM01', name: 'Raj', role: 'am', active: true, hash: 'demo' },
     neha: { loginId: 'AM02', name: 'Neha Sample', role: 'am', active: true, hash: 'demo' },
-    desk: { loginId: 'OFFICE', name: 'Tele-calling desk', role: 'office', active: true, hash: 'demo' },
+    desk: { loginId: 'OFFICE', name: 'Ram', role: 'office', active: true, hash: 'demo' },
   };
   const L = (name, n, address, by, more) => ({ name, phone: '555550100' + n, address, assignedTo: by, createdAt: now - n * 864e5, ...more });
   const leads = {
