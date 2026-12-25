@@ -3,7 +3,7 @@ import { useState, useEffect } from '../vendor/preact.js';
 import { sample } from './sample.js';
 import { clone, uid } from './util.js';
 
-const COLS = ['accounts', 'leads', 'signoffs', 'events', 'trainings', 'reports', 'attendance'];
+const COLS = ['accounts', 'leads', 'signoffs', 'events', 'trainings', 'reports', 'attendance', 'moments'];
 const blank = () => Object.fromEntries(COLS.map(c => [c, {}]));
 const S = { mode: 'none', owner: false, session: null, data: blank() };
 let ver = 0;

@@ -114,6 +114,12 @@ export function Shot({ id, label, hint, big, value, onChange, err, disabled, sel
     ${sheet === 'ask' && html`<${LocationSheet} onClose=${() => setSheet(locState() === 'on' ? 'place' : '')}/>`}
   </div>`;
 }
+// A plain button that opens the camera and hands back the finished photo.
+export function CameraButton({ onPhoto, onBusy, children }) {
+  const [busy, set] = useState(false);
+  const pick = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; set(true); onBusy(true); let p = null; try { p = await takePhoto(f, true); } catch (x) { fail(x); } set(false); onBusy(false); if (p) onPhoto(p); };
+  return html`<div class="btn full cam"><${Icon} n="camera"/><span>${children}</span><input id="addphoto" type="file" accept="image/*" capture="environment" aria-label="Add a photo to your day" disabled=${busy} onClick=${warm} onChange=${pick}/></div>`;
+}
 export function Gallery({ shots }) {
   const [open, set] = useState(null);
   return html`<div class="gallery">${shots.filter(s => s.p).map(s => html`<button type="button" key=${s.t} onClick=${() => set(s)}><img loading="lazy" src=${photoSrc(s.p)} alt=${s.t}/><span>${s.t}</span>${html`<small class=${Number.isFinite(s.p.lat) ? 'mute' : ''} style=${Number.isFinite(s.p.lat) ? '' : 'color:var(--bad);font-weight:600'}>${Number.isFinite(s.p.lat) ? `${s.p.lat}, ${s.p.lng}` : 'No location'}</small>`}</button>`)}</div>

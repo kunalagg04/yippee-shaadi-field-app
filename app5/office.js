@@ -6,6 +6,7 @@ import { today, addDays, fmtDate, fmtTime, plural, cleanId, validId, cleanPhone,
 import { totalScore, noPlace, oldShots, SCORES, STEPS } from './flow.js';
 import { ReportView, LeadTag, TYPE } from './field.js';
 import { go, swap } from './router.js';
+import { TeamDay, dayStops, GOAL, seen } from './day.js';
 
 const Top = ({ title, sub, me, children }) => html`<header class="top"><div><h1>${title}</h1>${sub && html`<p class="mute">${sub}</p>`}</div>${children}${me}</header>`;
 const STATE = { planned: ['', 'Planned'], running: ['free', 'In progress'], done: ['ok', 'Reported'], cancelled: ['bad', 'Cancelled'] };
@@ -29,12 +30,14 @@ export function Overview({ me }) {
   const confirm = signed.filter(l => l.trainingDate && !l.trainingConfirmed && leadStatus(l.id) === 'signed'), added = leads.filter(l => l.fieldAdded);
   const late = evs.filter(e => e.date < T && eventState(e) === 'planned'), gaps = done.filter(e => noPlace(S.data.reports[e.id]).length), old = done.filter(e => oldShots(S.data.reports[e.id]).length);
   const paidAll = evs.filter(e => e.type === 'paid' && e.date <= T), team = ams(), here = team.filter(a => S.data.attendance[`${a.id}_${T}`]);
+  const Y = addDays(T, -1), short = team.filter(a => { const n = dayStops(a.id, Y).length; return n > 0 && n < GOAL; });
   const todo = [
     confirm.length && ['train', `${plural(confirm.length, 'training date')} to confirm`, confirm.map(l => l.name), 'office-caterers'],
     added.length && ['onboarding', `${plural(added.length, 'caterer')} added in the field`, added.map(l => l.name), 'office-caterers'],
     late.length && ['clock', `${plural(late.length, 'past event')} without a report`, late.map(e => e.venue), 'office-events'],
     gaps.length && ['pin', `${plural(gaps.length, 'report')} with a photo location missing`, gaps.map(e => e.venue), 'office-event-' + gaps[0].id],
     old.length && ['camera', `${plural(old.length, 'report')} with photos taken earlier`, old.map(e => e.venue), 'office-event-' + old[0].id],
+    short.length && ['camera', `${plural(short.length, 'AM')} under ${GOAL} photos yesterday`, short.map(a => a.name), short.length === 1 ? `office-day-${short[0].id}-${Y}` : 'office-attendance'],
   ].filter(Boolean);
   return html`<div class="page wide"><${Top} title="Admin overview" sub=${fmtDate(T)} me=${me}/>
     ${!team.length && html`<div style="margin-bottom:18px"><${Empty} icon="team" title="Set up your first manager"><p>Create a login for each acquisition manager, then add the leads from the tele-calling office.</p><a class="btn" href="#office-team">Create a login</a></${Empty}></div>`}
@@ -137,12 +140,11 @@ export function EventEdit({ id }) {
 }
 
 export function AttendanceLog({ me }) {
-  const S = useStore(), [d, set] = useState(today()), team = ams(), got = a => S.data.attendance[`${a.id}_${d}`];
+  const S = useStore(), [d, setD] = useState(seen.day || today()), set = v => { seen.day = v; setD(v); }, team = ams(), got = a => S.data.attendance[`${a.id}_${d}`];
   return html`<div class="page wide"><${Top} title="Attendance" sub=${team.length ? `${team.filter(got).length} of ${team.length} present` : ''} me=${me}/>
-    <div class="row" style="margin-bottom:18px"><button class="icon" aria-label="Previous day" onClick=${() => set(addDays(d, -1))}><${Icon} n="back"/></button><div style="flex:1;max-width:240px"><${Text} id="aday" type="date" aria-label="Day" max=${today()} value=${d} onChange=${v => v && set(v)}/></div><button class="icon" aria-label="Next day" disabled=${d >= today()} style=${`transform:scaleX(-1);${d >= today() ? 'opacity:.3' : ''}`} onClick=${() => set(addDays(d, 1))}><${Icon} n="back"/></button></div>
-    ${team.filter(got).length > 0 && html`<${Gallery} shots=${team.filter(got).map(a => ({ t: `${a.name}, ${fmtTime(got(a).at)}`, p: got(a).photo}))}/>`}
-    ${team.some(a => !got(a)) && html`<h2 class="sec">Not marked</h2><div class="stack">${team.filter(a => !got(a)).map(a => html`<div class="item" key=${a.id}><span class="disc red"><${Icon} n="user"/></span><div class="g"><h3>${a.name}</h3><p>${a.loginId}</p></div></div>`)}</div>`}
-    ${!team.length && html`<${Empty} icon="team" title="No managers yet"><p>Create logins in Team and their attendance will show here.</p></${Empty}>`}</div>`;
+    <div class="row" style="margin-bottom:18px"><button class="icon" aria-label="Previous day" onClick=${() => set(addDays(d, -1))}><span class="flip"><${Icon} n="right"/></span></button><div style="flex:1;max-width:240px"><${Text} id="aday" type="date" aria-label="Day" max=${today()} value=${d} onChange=${v => v && set(v)}/></div><button class="icon" aria-label="Next day" disabled=${d >= today()} style=${d >= today() ? 'opacity:.3' : ''} onClick=${() => set(addDays(d, 1))}><${Icon} n="right"/></button></div>
+    ${team.length > 0 && html`<${TeamDay} team=${team} day=${d}/>`}
+    ${!team.length && html`<${Empty} icon="team" title="No AMs yet"><p>Create logins in Team and their attendance will show here.</p></${Empty}>`}</div>`;
 }
 
 export function Team({ me }) {

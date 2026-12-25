@@ -1,10 +1,11 @@
 // What an acquisition manager sees: the four tabs and the forms behind them.
 import { html, useState, useEffect, useRef } from '../vendor/preact.js';
-import { useStore, store, account, list, put, patch, eventsOf, eventState, catererName, leadStatus, useDraft, readDraft, writeDraft, dropDraft, nameOf, newId } from './store.js';
+import { useStore, store, account, list, put, patch, photoSrc, eventsOf, eventState, catererName, leadStatus, useDraft, readDraft, writeDraft, dropDraft, nameOf, newId } from './store.js';
 import { Icon, Bar, Empty, Note, Seg, Find, Field, Text, Num, YesNo, Picker, Shot, Gallery, Hero, Tabs, LocationNote, toast, fail, toError } from './ui.js';
 import { today, addDays, fmtDate, dayBits, fmtTime, months, monthLabel, plural, cleanId, validId, cleanPhone, nextEventId, walkInId, clone, dayKey } from './util.js';
 import { PHOTOS, SCORES, STEPS, TRAIN_PHOTOS, stepState, progress, totalScore } from './flow.js';
 import { go, swap } from './router.js';
+import { LiveDay, dayStops } from './day.js';
 
 export const TYPE = { free: 'Free', paid: 'Paid' };
 const LEAD_TAG = { new: ['', 'Not signed off'], signed: ['free', 'Signed off'], trained: ['ok', 'Trained'] };
@@ -28,17 +29,18 @@ export function Attendance({ me }) {
   const late = evs.filter(e => e.date < T && eventState(e) === 'planned');
   const train = list('leads').filter(l => l.trainingDate && l.trainingDate <= T && leadStatus(l.id) === 'signed' && (l.assignedTo === acc.id || S.data.signoffs[l.id]?.by === acc.id));
   const idle = !run.length && !now.length && !train.length && !late.length;
-  const first = acc.name.split(' ')[0];
+  const first = acc.name.split(' ')[0], prev = [1, 2, 3, 4, 5, 6].map(n => { const k = addDays(T, -n); return { k, n: dayStops(acc.id, k).length }; }).find(d => d.n);
   return html`<div class="page"><${Hero} title="Attendance" sub=${`${first}, ${fmtDate(T)}`} me=${me}>
-      <div class="week">${[6, 5, 4, 3, 2, 1, 0].map(n => { const k = addDays(T, -n), b = dayBits(k), on = S.data.attendance[`${acc.id}_${k}`]; return html`<div key=${k} class=${(on ? 'in' : '') + (n ? '' : ' today')} aria-label=${`${fmtDate(k)}: ${on ? 'present' : 'not marked'}`}>${b.w}<b>${b.d}</b></div>`; })}</div></${Hero}>
+      <div class="week">${[6, 5, 4, 3, 2, 1, 0].map(n => { const k = addDays(T, -n), b = dayBits(k), on = S.data.attendance[`${acc.id}_${k}`]; return html`<div key=${k} class=${(on ? 'in' : '') + (n ? '' : ' today')}><a href=${'#day-' + k} aria-label=${`${fmtDate(k)}: ${on ? 'present' : 'not marked'}. See this day`}>${b.w}<b>${b.d}</b></a></div>`; })}</div></${Hero}>
     <${LocationNote}/>
     <section class="stack" style="padding-top:28px">
-      ${mine && !redo ? html`<div class="row"><span class="disc ok"><${Icon} n="check"/></span><div style="flex:1"><h2 style="font-size:25px;letter-spacing:-.032em">You’re marked present</h2><p class="mute">Checked in at ${fmtTime(mine.at)}</p></div></div>
-        <${Shot} id="att" label="Today’s photo" big value=${mine.photo} selfie onChange=${p => patch('attendance', id, { photo: p }).then(() => toast('Photo updated')).catch(fail)}/>`
+      ${mine && !redo ? html`<div class="present"><img src=${photoSrc(mine.photo)} alt="Your check-in photo"/><div><h2 style="font-size:25px;letter-spacing:-.032em">You’re marked present</h2><p class="mute">Checked in at ${fmtTime(mine.at)}</p></div></div>`
       : html`<div><h2 style="font-size:25px;letter-spacing:-.032em">Mark today’s attendance</h2><p class="mute" style="margin-top:4px">Take a photo of yourself where you are working today.</p></div>
         <${Shot} id="att" label="Your photo" big selfie value=${shot.photo} onChange=${p => set({ photo: p })}/>
         <button class="btn full" disabled=${!shot.photo || busy} onClick=${mark}>${busy ? 'Saving…' : 'Mark attendance'}</button>`}
     </section>
+    ${mine && html`<${LiveDay}/>`}
+    ${prev && html`<div class="stack" style="margin-top:22px"><a class="item" href=${'#day-' + prev.k}><span class="disc"><${Icon} n="pin"/></span><div class="g"><h3>${fmtDate(prev.k)}</h3><p>${plural(prev.n, 'photo')}. See the map and summary</p></div><${Icon} n="right"/></a></div>`}
     <h2 class="sec">Your work today</h2>
     <div class="stack">
       ${run.map(e => html`<${EventItem} key=${e.id} e=${e}/>`)}${now.map(e => html`<${EventItem} key=${e.id} e=${e}/>`)}

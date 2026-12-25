@@ -11,6 +11,7 @@ The main page is the login for Acquisition Managers (AMs). WPP and ITC use the *
 - **Attendance:** a daily photo with location.
 - **Onboarding:** caterer sign-off with event venues and event IDs, then training.
 - **Free Sampling and Paid Sampling:** a step-by-step event report with photos, stock, guests and a partner score out of 100.
+- **Your day:** five tagged photos a day build a live map, timeline and summary. Admins see every AM's day.
 - **Location on every photo:** asked for once, and can be switched off in the profile menu. It stays in the browser.
 - **Admin (WPP and ITC):** leads, event edits, training dates, attendance and team.
 
@@ -26,4 +27,4 @@ Then open http://localhost:8000.
 
 ## Credits
 
-Fonts: Host Grotesk and Mukta (SIL Open Font License). Icons: Lucide (ISC). View library: Preact with htm.
+Fonts: Host Grotesk and Mukta (SIL Open Font License). Icons: Lucide (ISC). Map: © OpenStreetMap contributors. View library: Preact with htm.

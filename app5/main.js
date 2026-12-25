@@ -7,6 +7,7 @@ import { initials } from './util.js';
 import * as F from './field.js';
 import * as O from './office.js';
 import { PosterNoodles } from './noodles.js';
+import { DayPage, Moment } from './day.js';
 
 const TABS = {
   am: [['attendance', 'Attendance', 'attendance'], ['onboarding', 'Onboarding', 'onboarding'], ['free', 'Free Sampling', 'free'], ['paid', 'Paid Sampling', 'paid']],
@@ -39,14 +40,16 @@ function Login({ admin }) {
 
 function screen(route, me) {
   const m = (re, f) => { const x = route.match(re); return x && f(x); };
-  return m(/^office-caterer-(.+)$/, x => html`<${O.CatererEdit} id=${x[1]}/>`) || m(/^office-event-(.+)$/, x => html`<${O.EventEdit} id=${x[1]}/>`)
+  return m(/^office-day-([a-z0-9]+)-(\d{4}-\d\d-\d\d)$/, x => html`<${DayPage} admin who=${x[1]} day=${x[2]}/>`) || m(/^day-(\d{4}-\d\d-\d\d)$/, x => html`<${DayPage} who=${account()?.id} day=${x[1]}/>`)
+    || m(/^office-caterer-(.+)$/, x => html`<${O.CatererEdit} id=${x[1]}/>`) || m(/^office-event-(.+)$/, x => html`<${O.EventEdit} id=${x[1]}/>`)
     || m(/^lead-(.+)$/, x => html`<${F.LeadPage} id=${x[1]}/>`) || m(/^signoff(?:-(.+))?$/, x => html`<${F.SignOff} lead=${x[1]}/>`) || m(/^trained-(.+)$/, x => html`<${F.TrainingView} id=${x[1]}/>`)
     || m(/^train(?:-(.+))?$/, x => html`<${F.Training} lead=${x[1]}/>`) || m(/^start-(free|paid)$/, x => html`<${F.StartEvent} type=${x[1]}/>`) || m(/^report-(.+)$/, x => html`<${F.Report} id=${x[1]}/>`)
-    || ({ attendance: () => html`<${F.Attendance} me=${me}/>`, onboarding: () => html`<${F.Onboarding} me=${me} tab="onboarding"/>`, training: () => html`<${F.Onboarding} me=${me} tab="training"/>`, free: () => html`<${F.Sampling} type="free" me=${me}/>`, paid: () => html`<${F.Sampling} type="paid" me=${me}/>`,
+    || ({ moment: () => html`<${Moment}/>`, attendance: () => html`<${F.Attendance} me=${me}/>`, onboarding: () => html`<${F.Onboarding} me=${me} tab="onboarding"/>`, training: () => html`<${F.Onboarding} me=${me} tab="training"/>`, free: () => html`<${F.Sampling} type="free" me=${me}/>`, paid: () => html`<${F.Sampling} type="paid" me=${me}/>`,
       office: () => html`<${O.Overview} me=${me}/>`, 'office-caterers': () => html`<${O.Caterers} me=${me}/>`, 'office-events': () => html`<${O.Events} me=${me}/>`, 'office-attendance': () => html`<${O.AttendanceLog} me=${me}/>`, 'office-team': () => html`<${O.Team} me=${me}/>`, 'office-add': () => html`<${O.CatererEdit}/>`, 'office-import': () => html`<${O.Import}/>` }[route]?.());
 }
 const tabOf = (r, S) => {
-  if (r.startsWith('office')) return r.startsWith('office-caterer') || r === 'office-add' || r === 'office-import' ? 'office-caterers' : r.startsWith('office-event') ? 'office-events' : r;
+  if (r.startsWith('office')) return r.startsWith('office-caterer') || r === 'office-add' || r === 'office-import' ? 'office-caterers' : r.startsWith('office-event') ? 'office-events' : r.startsWith('office-day') ? 'office-attendance' : r;
+  if (r === 'moment' || r.startsWith('day-')) return 'attendance';
   if (/^(lead|signoff|train|trained|training)\b/.test(r)) return 'onboarding';
   const t = r.match(/^start-(\w+)/)?.[1] || (r.startsWith('report-') && S.data.events[r.slice(7)]?.type); return t || r;
 };
